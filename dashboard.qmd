@@ -1,0 +1,864 @@
+---
+title: "CoreLogic Housing Data Explorer"
+format:
+  html:
+    output-file: index.html
+    page-layout: full
+    toc: false
+    theme: cosmo
+execute:
+  echo: false
+---
+
+<style>
+@import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,600&display=swap");
+
+:root {
+  --ink: #17312f;
+  --muted: #64736e;
+  --paper: #f4f4ef;
+  --surface: #ffffff;
+  --line: #d7ded7;
+  --green: #176b58;
+  --green-dark: #104c40;
+  --lime: #d4df76;
+  --coral: #d66b50;
+  --warning: #fff0d6;
+  --warning-ink: #654516;
+  --font-sans: "DM Sans", sans-serif;
+  --font-display: "Newsreader", Georgia, serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+}
+
+.quarto-title-block {
+  display: none;
+}
+
+#quarto-content {
+  padding-top: 0;
+}
+
+.page-header {
+  background: var(--green-dark);
+  color: #fff;
+  padding: 2rem clamp(1.25rem, 5vw, 4.5rem) 2.2rem;
+}
+
+.page-header h1 {
+  color: #fff;
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 4vw, 3.2rem);
+  font-weight: 600;
+  margin: 0.15rem 0 0.4rem;
+}
+
+.page-header p {
+  color: #d3e2d9;
+  margin: 0;
+  max-width: 62rem;
+}
+
+.eyebrow {
+  color: var(--lime);
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.dashboard-wrap {
+  margin: 0 auto;
+  max-width: 1500px;
+  padding: 1.4rem clamp(1rem, 4vw, 3.5rem) 3rem;
+}
+
+.source-row,
+.control-grid,
+.kpi-grid,
+.result-grid {
+  display: grid;
+  gap: 1rem;
+}
+
+.source-row {
+  align-items: end;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-top: 4px solid var(--lime);
+  grid-template-columns: minmax(240px, 1fr) auto;
+  padding: 1rem 1.2rem;
+}
+
+.source-row label,
+.control label {
+  color: var(--muted);
+  display: block;
+  font-size: 0.78rem;
+  font-weight: 700;
+  margin-bottom: 0.4rem;
+  text-transform: uppercase;
+}
+
+input,
+select,
+button {
+  font: inherit;
+}
+
+input[type="file"],
+select,
+input[type="date"] {
+  background: #fff;
+  border: 1px solid #aebbb3;
+  border-radius: 2px;
+  color: var(--ink);
+  min-height: 2.65rem;
+  padding: 0.45rem 0.6rem;
+  width: 100%;
+}
+
+button {
+  background: var(--green);
+  border: 0;
+  border-radius: 2px;
+  color: #fff;
+  cursor: pointer;
+  font-weight: 700;
+  min-height: 2.65rem;
+  padding: 0.55rem 1rem;
+}
+
+button:hover:not(:disabled) {
+  background: var(--green-dark);
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+#load-status,
+#query-status {
+  color: var(--muted);
+  font-size: 0.88rem;
+  margin: 0.65rem 0 0;
+}
+
+#load-status[data-state="error"],
+#query-status[data-state="error"] {
+  color: #a63e2a;
+}
+
+#dashboard {
+  margin-top: 1.35rem;
+}
+
+#dashboard[hidden] {
+  display: none;
+}
+
+.control-grid {
+  align-items: end;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding: 1rem 1.2rem;
+}
+
+.control select,
+.control input {
+  margin: 0;
+}
+
+.control {
+  min-width: 0;
+}
+
+.date-control {
+  display: grid;
+  gap: 0.45rem;
+  grid-template-columns: 1fr 1fr;
+}
+
+.date-control input {
+  min-width: 0;
+}
+
+.period-control {
+  grid-column: span 2;
+}
+
+#rental-controls {
+  display: contents;
+}
+
+#rental-controls[hidden] {
+  display: none;
+}
+
+#run-query {
+  width: 100%;
+}
+
+.notice {
+  background: var(--warning);
+  border-left: 4px solid var(--coral);
+  color: var(--warning-ink);
+  font-size: 0.9rem;
+  margin: 1rem 0;
+  padding: 0.8rem 1rem;
+}
+
+.kpi-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 1rem 0;
+}
+
+.kpi {
+  background: var(--surface);
+  border-bottom: 3px solid var(--green);
+  min-height: 7rem;
+  padding: 1rem 1.2rem;
+}
+
+.kpi span {
+  color: var(--muted);
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.kpi strong {
+  display: block;
+  font-size: 1.5rem;
+  margin-top: 0.55rem;
+  overflow-wrap: anywhere;
+}
+
+.result-grid {
+  grid-template-columns: minmax(0, 1.3fr) minmax(320px, 0.9fr);
+}
+
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  min-width: 0;
+  padding: 1rem 1.2rem;
+}
+
+.panel h2 {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  margin: 0 0 0.25rem;
+}
+
+.panel p {
+  color: var(--muted);
+  font-size: 0.88rem;
+  margin: 0 0 0.7rem;
+}
+
+#chart {
+  min-height: 340px;
+}
+
+#chart svg {
+  display: block;
+  font-family: var(--font-sans);
+  max-width: 100%;
+}
+
+.table-toolbar {
+  align-items: end;
+  display: flex;
+  gap: 0.8rem;
+  justify-content: space-between;
+  margin: 1rem 0 0.5rem;
+}
+
+.table-toolbar p {
+  margin: 0;
+}
+
+.table-scroll {
+  max-height: 440px;
+  overflow: auto;
+}
+
+table {
+  border-collapse: collapse;
+  font-size: 0.82rem;
+  width: 100%;
+}
+
+th,
+td {
+  border-bottom: 1px solid var(--line);
+  padding: 0.55rem 0.6rem;
+  text-align: left;
+  white-space: nowrap;
+}
+
+th {
+  background: #e9eee8;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+td.numeric {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.pager {
+  align-items: center;
+  display: flex;
+  gap: 0.5rem;
+}
+
+.pager button {
+  min-height: 2.1rem;
+  padding: 0.35rem 0.65rem;
+}
+
+.footer-note {
+  color: var(--muted);
+  font-size: 0.82rem;
+  margin: 1rem 0 0;
+}
+
+@media (max-width: 900px) {
+  .control-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .result-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .source-row,
+  .control-grid,
+  .kpi-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .source-row button {
+    width: 100%;
+  }
+
+  .date-control {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .period-control {
+    grid-column: span 1;
+  }
+
+  .table-toolbar {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+</style>
+
+```{=html}
+<header class="page-header">
+  <div class="eyebrow">Colorado housing indicators</div>
+  <h1>CoreLogic data explorer</h1>
+  <p>Query the monthly market and rental extracts privately in your browser with DuckDB-WASM. The source CSVs are not uploaded to a server.</p>
+</header>
+
+<div class="dashboard-wrap">
+  <section class="source-row" aria-label="Local data files">
+    <div>
+      <label for="csv-files">Choose extracted CSV files</label>
+      <input id="csv-files" type="file" accept=".csv,text/csv" multiple>
+      <p class="footer-note">Select one or more files from the extracted folder. For full coverage, select all eight CSVs.</p>
+      <p id="load-status" aria-live="polite">DuckDB-WASM will start after you choose files.</p>
+    </div>
+    <button id="load-files" type="button">Load selected files</button>
+  </section>
+
+  <main id="dashboard" hidden>
+    <div class="control-grid" aria-label="Data filters">
+      <div class="control">
+        <label for="product">Product</label>
+        <select id="product">
+          <option value="market">Market trends</option>
+          <option value="rental">Rental trends</option>
+        </select>
+      </div>
+      <div class="control">
+        <label for="geography">Geography level</label>
+        <select id="geography"></select>
+      </div>
+      <div class="control">
+        <label for="area">Area</label>
+        <select id="area"></select>
+      </div>
+      <div class="control">
+        <label for="metric">Measure</label>
+        <select id="metric"></select>
+      </div>
+      <div class="control period-control">
+        <label>Period</label>
+        <div class="date-control">
+          <input id="start-date" type="date" aria-label="Start date">
+          <input id="end-date" type="date" aria-label="End date">
+        </div>
+      </div>
+      <div id="rental-controls" hidden>
+        <div class="control">
+          <label for="property-type">Property type</label>
+          <select id="property-type">
+            <option value="All">All property types</option>
+            <option>Single Family Combined</option>
+            <option>Single Family Attached</option>
+            <option>Single Family Detached</option>
+          </select>
+        </div>
+        <div class="control">
+          <label for="bedrooms">Bedrooms</label>
+          <select id="bedrooms">
+            <option value="All">All bedroom groups</option>
+            <option value="1">1 bedroom</option>
+            <option value="2">2 bedrooms</option>
+            <option value="3">3 bedrooms</option>
+            <option value="4">4 bedrooms</option>
+            <option value="Not reported">Not reported</option>
+          </select>
+        </div>
+      </div>
+      <div class="control">
+        <label>&nbsp;</label>
+        <button id="run-query" type="button">Update view</button>
+      </div>
+    </div>
+
+    <div class="notice">Coverage and values reflect the selected local delivery. Missing observations are not zero. Confirm vendor definitions and units before using measures in published work.</div>
+    <p id="query-status" aria-live="polite"></p>
+
+    <section class="kpi-grid" aria-label="Selected data summary">
+      <div class="kpi"><span>Latest observation</span><strong id="latest-period">--</strong></div>
+      <div class="kpi"><span id="latest-label">Latest value</span><strong id="latest-value">--</strong></div>
+      <div class="kpi"><span>Rows returned</span><strong id="row-count">--</strong></div>
+    </section>
+
+    <section class="result-grid">
+      <article class="panel">
+        <h2>Monthly trend</h2>
+        <p id="chart-caption">Choose an area and measure, then update the view.</p>
+        <div id="chart" aria-label="Monthly trend chart"></div>
+      </article>
+      <article class="panel">
+        <h2>Filtered records</h2>
+        <p>Showing up to 5,000 matching rows; search and page through the returned results.</p>
+        <div class="table-toolbar">
+          <div>
+            <label for="table-search">Search returned rows</label>
+            <input id="table-search" type="search" placeholder="Filter this result">
+            <p id="page-count">No results loaded</p>
+          </div>
+          <div class="pager">
+            <button id="previous-page" type="button" aria-label="Previous table page" disabled>Previous</button>
+            <button id="next-page" type="button" aria-label="Next table page" disabled>Next</button>
+          </div>
+        </div>
+        <div class="table-scroll" id="table-container"></div>
+      </article>
+    </section>
+    <p class="footer-note">The 2026-12-09 delivery ends at 2026-09. ZIP and county coverage differs between product groups. Selecting local files makes them available to this browser tab only; they are not sent to CoreLogic or GitHub Pages.</p>
+  </main>
+</div>
+
+<script type="module">
+import * as duckdb from "https://cdn.jsdelivr.net/npm/@duckdb/duckdb-wasm@1.32.0/+esm";
+import * as Plot from "https://cdn.jsdelivr.net/npm/@observablehq/plot@0.6.17/+esm";
+
+const $ = (selector) => document.querySelector(selector);
+const fileInput = $("#csv-files");
+const fileSpecs = [
+  { pattern: /^MARKETTRENDS_BY_CBSA_.*\.csv$/i, product: "market", level: "CBSA", key: "CBSA_CODE", name: "CBSA_NAME", alias: "market_cbsa.csv" },
+  { pattern: /^MARKETTRENDS_BY_COUNTY_.*\.csv$/i, product: "market", level: "County", key: "FIPS_CODE", name: "COUNTY_NAME", alias: "market_county.csv" },
+  { pattern: /^MARKETTRENDS_BY_STATE_.*\.csv$/i, product: "market", level: "State", key: "STATE_CODE", name: "STATE_NAME", alias: "market_state.csv" },
+  { pattern: /^MARKETTRENDS_BY_ZIP_.*\.csv$/i, product: "market", level: "ZIP", key: "ZIP_CODE", name: "COUNTY_NAME", alias: "market_zip.csv" },
+  { pattern: /^RT_CBSA\.csv$/i, product: "rental", level: "CBSA", key: "CBSA_CODE", name: "CBSA_NAME", alias: "rental_cbsa.csv" },
+  { pattern: /^RT_COUNTY\.csv$/i, product: "rental", level: "County", key: "FIPS_CODE", name: "COUNTY_NAME", alias: "rental_county.csv" },
+  { pattern: /^RT_STATE\.csv$/i, product: "rental", level: "State", key: "STATE_CODE", name: "STATE_NAME", alias: "rental_state.csv" },
+  { pattern: /^RT_ZIP\.csv$/i, product: "rental", level: "ZIP", key: "ZIP_CODE", name: "COUNTY_NAME", alias: "rental_zip.csv" }
+];
+const metricCatalog = {
+  market: [
+    ["TOTAL_SALE_MED", "Median total sale price"],
+    ["TOTAL_SALE_MEAN", "Mean total sale price"],
+    ["TOTAL_SALE_COUNT", "Total sale count"],
+    ["RESALE_SALE_MED", "Median resale price"],
+    ["RESALE_COUNT", "Resale count"],
+    ["FORECLOSURES", "Foreclosures"],
+    ["REO", "REO"],
+    ["DELINQ_90PL_DAYS", "90+ day delinquencies"],
+    ["TOTAL_MED_LTV", "Median total loan-to-value"],
+    ["EQUITY_PCT", "Equity share"],
+    ["RES_HOUSE_STK", "Residential housing stock"]
+  ],
+  rental: [
+    ["RENT_MED", "Median rent"],
+    ["RENT_MEAN", "Mean rent"],
+    ["RENT_SQFT_MED", "Median rent per square foot"],
+    ["RENT_SQFT_MEAN", "Mean rent per square foot"],
+    ["CAP_RATE_MED", "Median cap rate"],
+    ["CAP_RATE_MEAN", "Mean cap rate"],
+    ["VACANCY_RATE", "Vacancy rate"]
+  ]
+};
+
+let database;
+let connection;
+let loadedSpecs = [];
+let currentRows = [];
+let currentPage = 0;
+const pageSize = 25;
+
+const quoteIdentifier = (value) => `"${value.replaceAll('"', '""')}"`;
+const quoteLiteral = (value) => `'${String(value).replaceAll("'", "''")}'`;
+const sourceSql = (spec) => `read_csv_auto(${quoteLiteral(spec.alias)}, all_varchar = true)`;
+const toMonth = (dateValue) => Number(dateValue.slice(0, 4) + dateValue.slice(5, 7));
+const monthDate = (month) => `${String(month).slice(0, 4)}-${String(month).slice(4, 6)}-01`;
+const formatNumber = (value) => value == null || !Number.isFinite(Number(value))
+  ? "Not available"
+  : new Intl.NumberFormat("en-US", { maximumFractionDigits: 3 }).format(Number(value));
+
+function setStatus(selector, text, state = "") {
+  const element = $(selector);
+  element.textContent = text;
+  element.dataset.state = state;
+}
+
+function specForFile(file) {
+  return fileSpecs.find((spec) => spec.pattern.test(file.name));
+}
+
+function geographyLabel(spec) {
+  if (spec.level === "State") return quoteIdentifier("STATE_NAME");
+  if (spec.level === "ZIP") {
+    return `CAST(${quoteIdentifier("ZIP_CODE")} AS VARCHAR) || ' · ' || ${quoteIdentifier("COUNTY_NAME")}`;
+  }
+  return `CAST(${quoteIdentifier(spec.key)} AS VARCHAR) || ' · ' || ${quoteIdentifier(spec.name)}`;
+}
+
+function sqlRows(result) {
+  return result.toArray().map((row) => row.toJSON());
+}
+
+async function startDatabase() {
+  if (database) return;
+  setStatus("#load-status", "Starting DuckDB-WASM…");
+  const bundle = await duckdb.selectBundle(duckdb.getJsDelivrBundles());
+  const workerUrl = URL.createObjectURL(
+    new Blob([`importScripts("${bundle.mainWorker}");`], { type: "text/javascript" })
+  );
+  const worker = new Worker(workerUrl);
+  database = new duckdb.AsyncDuckDB(new duckdb.ConsoleLogger(), worker);
+  await database.instantiate(bundle.mainModule, bundle.pthreadWorker);
+  URL.revokeObjectURL(workerUrl);
+  await database.open({ maximumThreads: 1 });
+  connection = await database.connect();
+}
+
+async function queryRows(sql) {
+  return sqlRows(await connection.query(sql));
+}
+
+function populateSelect(element, options, value = null) {
+  element.replaceChildren(...options.map((option) => {
+    const node = document.createElement("option");
+    node.value = String(option.value);
+    node.textContent = option.label;
+    return node;
+  }));
+  if (value != null && options.some((option) => String(option.value) === String(value))) {
+    element.value = String(value);
+  }
+}
+
+function activeSpec() {
+  return loadedSpecs.find((spec) =>
+    spec.product === $("#product").value && spec.level === $("#geography").value
+  );
+}
+
+function updateMetricChoices(product) {
+  populateSelect(
+    $("#metric"),
+    metricCatalog[product].map(([value, label]) => ({ value, label })),
+    metricCatalog[product][0][0]
+  );
+  $("#rental-controls").hidden = product !== "rental";
+}
+
+async function updateAreas() {
+  const spec = activeSpec();
+  if (!spec || !connection) return;
+  setStatus("#query-status", "Loading area list…");
+  const rows = await queryRows(`
+    SELECT DISTINCT
+      CAST(${quoteIdentifier(spec.key)} AS VARCHAR) AS code,
+      ${geographyLabel(spec)} AS label
+    FROM ${sourceSql(spec)}
+    WHERE ${quoteIdentifier(spec.key)} IS NOT NULL
+      AND ${quoteIdentifier(spec.key)} <> ''
+    ORDER BY label
+  `);
+  populateSelect($("#area"), rows.map((row) => ({ value: row.code, label: row.label })));
+  const extent = await queryRows(`
+    SELECT
+      MIN(TRY_CAST(${quoteIdentifier("YYYYMM")} AS INTEGER)) AS first_month,
+      MAX(TRY_CAST(${quoteIdentifier("YYYYMM")} AS INTEGER)) AS last_month
+    FROM ${sourceSql(spec)}
+  `);
+  const [first, last] = [extent[0].first_month, extent[0].last_month].map(Number);
+  $("#start-date").min = monthDate(first);
+  $("#start-date").max = monthDate(last);
+  $("#end-date").min = monthDate(first);
+  $("#end-date").max = monthDate(last);
+  $("#start-date").value = monthDate(first);
+  $("#end-date").value = monthDate(last);
+  setStatus("#query-status", `${rows.length.toLocaleString()} areas available · ${monthDate(first).slice(0, 7)} to ${monthDate(last).slice(0, 7)}`);
+}
+
+async function loadFiles() {
+  const selectedFiles = [...fileInput.files];
+  const recognized = selectedFiles
+    .map((file) => ({ file, spec: specForFile(file) }))
+    .filter((entry) => entry.spec);
+  if (!recognized.length) {
+    setStatus("#load-status", "Choose one or more extracted CoreLogic CSV files first.", "error");
+    return;
+  }
+
+  $("#load-files").disabled = true;
+  try {
+    await startDatabase();
+    loadedSpecs = [];
+    for (const { file, spec } of recognized) {
+      await database.registerFileHandle(
+        spec.alias,
+        file,
+        duckdb.DuckDBDataProtocol.BROWSER_FILEREADER,
+        true
+      );
+      loadedSpecs.push({ ...spec, fileName: file.name });
+    }
+
+    const products = [...new Set(loadedSpecs.map((spec) => spec.product))];
+    $("#product").disabled = products.length < 2;
+    if (!products.includes($("#product").value)) $("#product").value = products[0];
+    updateMetricChoices($("#product").value);
+    updateGeographies();
+    $("#dashboard").hidden = false;
+    const labels = loadedSpecs.map((spec) => spec.fileName);
+    setStatus("#load-status", `Registered ${labels.length} file${labels.length === 1 ? "" : "s"} with DuckDB-WASM. Files remain in this browser session.`);
+    await updateAreas();
+  } catch (error) {
+    setStatus("#load-status", error.message || String(error), "error");
+  } finally {
+    $("#load-files").disabled = false;
+  }
+}
+
+function updateGeographies() {
+  const product = $("#product").value;
+  const levels = [...new Set(loadedSpecs
+    .filter((spec) => spec.product === product)
+    .map((spec) => spec.level))];
+  const previous = $("#geography").value;
+  populateSelect($("#geography"), levels.map((level) => ({ value: level, label: level })), previous);
+}
+
+function renderTable(rows) {
+  const container = $("#table-container");
+  const spec = activeSpec();
+  const columns = spec.product === "rental"
+    ? [spec.key, spec.name, "YYYYMM", "PROPERTY_TYPE", "COUNT_BEDROOMS", "SELECTED_VALUE"]
+    : [spec.key, spec.name, "YYYYMM", $("#metric").value, "SELECTED_VALUE"];
+  const searchTerm = $("#table-search").value.trim().toLocaleLowerCase();
+  const filteredRows = searchTerm
+    ? rows.filter((row) => Object.values(row).some((value) => String(value ?? "").toLocaleLowerCase().includes(searchTerm)))
+    : rows;
+  const pageCount = Math.max(1, Math.ceil(filteredRows.length / pageSize));
+  currentPage = Math.min(currentPage, pageCount - 1);
+  const pageRows = filteredRows.slice(currentPage * pageSize, (currentPage + 1) * pageSize);
+  const table = document.createElement("table");
+  const head = document.createElement("thead");
+  const headerRow = document.createElement("tr");
+  for (const column of columns) {
+    const cell = document.createElement("th");
+    cell.textContent = column === "SELECTED_VALUE" ? $("#metric").value : column;
+    headerRow.append(cell);
+  }
+  head.append(headerRow);
+  table.append(head);
+  const body = document.createElement("tbody");
+  for (const row of pageRows) {
+    const tableRow = document.createElement("tr");
+    for (const column of columns) {
+      const cell = document.createElement("td");
+      const value = column === "SELECTED_VALUE" ? row.SELECTED_VALUE : row[column];
+      cell.textContent = value == null || value === "" ? "—" : column === "SELECTED_VALUE" ? formatNumber(value) : String(value);
+      if (column === "SELECTED_VALUE") cell.className = "numeric";
+      tableRow.append(cell);
+    }
+    body.append(tableRow);
+  }
+  table.append(body);
+  container.replaceChildren(table);
+  const start = filteredRows.length ? currentPage * pageSize + 1 : 0;
+  const end = Math.min((currentPage + 1) * pageSize, filteredRows.length);
+  $("#page-count").textContent = `${start.toLocaleString()}–${end.toLocaleString()} of ${filteredRows.length.toLocaleString()} matching rows`;
+  $("#previous-page").disabled = currentPage === 0;
+  $("#next-page").disabled = currentPage >= pageCount - 1;
+}
+
+function renderChart(rows) {
+  const chart = $("#chart");
+  chart.replaceChildren();
+  const points = rows
+    .filter((row) => row.SELECTED_VALUE != null && Number.isFinite(Number(row.SELECTED_VALUE)))
+    .map((row) => ({
+      ...row,
+      plot_date: new Date(Number(row.YYYYMM_INT.toString().slice(0, 4)), Number(row.YYYYMM_INT.toString().slice(4, 6)) - 1, 1),
+      plot_value: Number(row.SELECTED_VALUE),
+      series: row.PROPERTY_TYPE
+        ? `${row.PROPERTY_TYPE} · ${row.COUNT_BEDROOMS || "bedrooms not reported"}`
+        : "Selected area"
+    }));
+  if (!points.length) {
+    chart.textContent = "No non-missing observations match these filters.";
+    return;
+  }
+  const plot = Plot.plot({
+    height: 330,
+    width: Math.max(320, chart.clientWidth),
+    marginLeft: 72,
+    marginBottom: 48,
+    x: { label: "Month", tickFormat: (date) => date.toLocaleDateString("en-US", { month: "short", year: "2-digit" }) },
+    y: { label: $("#metric").selectedOptions[0].textContent, grid: true, nice: true },
+    color: { legend: points.some((point) => point.series !== "Selected area"), scheme: "Tableau10" },
+    marks: [
+      Plot.line(points, { x: "plot_date", y: "plot_value", stroke: "series", curve: "linear", tip: true }),
+      Plot.dot(points, { x: "plot_date", y: "plot_value", fill: "series", r: 2, tip: true })
+    ]
+  });
+  chart.append(plot);
+}
+
+async function updateView() {
+  const spec = activeSpec();
+  if (!spec || !$("#area").value) return;
+  const metric = $("#metric").value;
+  const start = toMonth($("#start-date").value);
+  const end = toMonth($("#end-date").value);
+  if (!Number.isFinite(start) || !Number.isFinite(end) || start > end) {
+    setStatus("#query-status", "Choose a valid period range.", "error");
+    return;
+  }
+
+  $("#run-query").disabled = true;
+  setStatus("#query-status", "Querying the selected CSV in DuckDB-WASM…");
+  try {
+    const filters = [
+      `${quoteIdentifier(spec.key)} = ${quoteLiteral($("#area").value)}`,
+      `TRY_CAST(${quoteIdentifier("YYYYMM")} AS INTEGER) BETWEEN ${start} AND ${end}`
+    ];
+    if (spec.product === "rental") {
+      const propertyType = $("#property-type").value;
+      const bedrooms = $("#bedrooms").value;
+      if (propertyType !== "All") {
+        filters.push(`${quoteIdentifier("PROPERTY_TYPE")} = ${quoteLiteral(propertyType)}`);
+      }
+      if (bedrooms === "Not reported") {
+        filters.push(`(${quoteIdentifier("COUNT_BEDROOMS")} IS NULL OR ${quoteIdentifier("COUNT_BEDROOMS")} = '')`);
+      } else if (bedrooms !== "All") {
+        filters.push(`${quoteIdentifier("COUNT_BEDROOMS")} = ${quoteLiteral(bedrooms)}`);
+      }
+    }
+    const rows = await queryRows(`
+      SELECT *,
+        TRY_CAST(${quoteIdentifier("YYYYMM")} AS INTEGER) AS YYYYMM_INT,
+        TRY_CAST(${quoteIdentifier(metric)} AS DOUBLE) AS SELECTED_VALUE
+      FROM ${sourceSql(spec)}
+      WHERE ${filters.join(" AND ")}
+      ORDER BY TRY_CAST(${quoteIdentifier("YYYYMM")} AS INTEGER)
+      LIMIT 5000
+    `);
+    currentRows = rows;
+    currentPage = 0;
+    renderTable(currentRows);
+    renderChart(currentRows);
+
+    const validRows = rows.filter((row) => row.SELECTED_VALUE != null && Number.isFinite(Number(row.SELECTED_VALUE)));
+    const latestMonth = validRows.length
+      ? Math.max(...validRows.map((row) => Number(row.YYYYMM_INT)))
+      : null;
+    const latestRows = validRows.filter((row) => Number(row.YYYYMM_INT) === latestMonth);
+    const latestValue = latestRows.length ? latestRows[latestRows.length - 1].SELECTED_VALUE : null;
+    $("#latest-period").textContent = latestMonth ? monthDate(latestMonth).slice(0, 7) : "No observation";
+    $("#latest-value").textContent = formatNumber(latestValue);
+    $("#latest-label").textContent = $("#metric").selectedOptions[0].textContent;
+    $("#row-count").textContent = `${rows.length.toLocaleString()}${rows.length === 5000 ? "+" : ""}`;
+    $("#chart-caption").textContent = `${$("#area").selectedOptions[0].textContent} · ${$("#start-date").value.slice(0, 7)} to ${$("#end-date").value.slice(0, 7)}`;
+    setStatus("#query-status", `${validRows.length.toLocaleString()} non-missing metric observations returned${rows.length === 5000 ? " · result capped at 5,000 rows" : ""}.`);
+  } catch (error) {
+    setStatus("#query-status", error.message || String(error), "error");
+  } finally {
+    $("#run-query").disabled = false;
+  }
+}
+
+fileInput.addEventListener("change", () => {
+  const count = fileInput.files.length;
+  setStatus("#load-status", count
+    ? `${count} local file${count === 1 ? "" : "s"} selected. File contents stay in your browser; nothing is uploaded.`
+    : "Choose extracted CSV files from your local data folder.");
+});
+
+$("#load-files").addEventListener("click", loadFiles);
+$("#product").addEventListener("change", async () => {
+  updateMetricChoices($("#product").value);
+  updateGeographies();
+  await updateAreas();
+});
+$("#geography").addEventListener("change", updateAreas);
+$("#run-query").addEventListener("click", updateView);
+$("#previous-page").addEventListener("click", () => {
+  currentPage = Math.max(0, currentPage - 1);
+  renderTable(currentRows);
+});
+$("#next-page").addEventListener("click", () => {
+  currentPage += 1;
+  renderTable(currentRows);
+});
+$("#table-search").addEventListener("input", () => {
+  currentPage = 0;
+  renderTable(currentRows);
+});
+
+window.addEventListener("resize", () => {
+  if (currentRows.length) renderChart(currentRows);
+});
+</script>
+```
