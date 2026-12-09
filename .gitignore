@@ -1,1 +1,6 @@
 /data/corelogic/
+/.quarto/
+**/*.quarto_ipynb
+/_site/
+/index.html
+/dashboard_files/
